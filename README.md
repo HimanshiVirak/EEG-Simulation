@@ -124,3 +124,30 @@ Outputs are written to outputs/missing_person/, including 30 compressed EEG reco
 The simulation assumes that the selected spectral characteristics can co-occur and that session-to-session changes are reasonably represented by calibration-derived distributions.
 
 An independent recording could challenge this hypothesis if, after matching the acquisition and preprocessing protocol, repeated-session alpha peak, alpha power, 1/f exponent, or alpha coherence consistently falls outside the simulated prediction ranges. This would motivate revising the phenotype parameters or session-variability model.
+
+## Part 3: Held-out future-session prediction
+
+Run:
+
+    python src/part3_session_prediction.py
+
+The analysis uses session 1 from held-out participants 21–30 to estimate
+individual parameters and generates 100 possible future sessions for
+sessions 2 and 3. Session-change distributions are estimated using
+calibration participants 01–20.
+
+Outputs:
+- outputs/part3/calibration_session_changes.csv
+- outputs/part3/prediction_intervals.csv
+- outputs/part3/coverage_summary.csv
+
+Observed coverage of the 90% prediction intervals:
+
+| Feature | Session 2 | Session 3 |
+|---|---:|---:|
+| Alpha peak | 80% | 100% |
+| Alpha power | 60% | 70% |
+| 1/f exponent | 80% | 90% |
+| Alpha coherence | 80% | 80% |
+
+Alpha-power prediction remains a limitation and requires further calibration.
