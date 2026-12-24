@@ -1,0 +1,101 @@
+# Two-Channel Resting EEG Simulator
+
+A reproducible Python project for generating synthetic two-channel resting-state EEG and evaluating its spectral, temporal and cross-channel properties against real EEG recordings.
+
+## Project overview
+
+The simulator generates two-channel EEG recordings at 250 Hz, with:
+
+- Person-level variation in alpha frequency, alpha power, alpha bandwidth and 1/f exponent.
+- Session-level variation in alpha frequency, power, background noise and channel gains.
+- Shared and channel-specific background activity.
+- Alpha activity with a waxing-and-waning amplitude envelope.
+- Optional eye-movement, muscle and electrode-drift artifacts.
+- Ground-truth parameters and sample-level artifact masks.
+
+The main implementation is `src/simulator.py`.
+
+## Installation
+
+Python 3.9 or compatible environment is recommended.
+
+Create and activate a virtual environment:
+
+    python -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+
+## Dataset
+
+The real EEG dataset used in this project is OpenNeuro dataset ds004148.
+
+The full dataset and processed recordings are not included in this repository.
+
+Place downloaded and preprocessed recordings in `data/processed/`.
+
+The calibration analysis uses subjects 01–20. Test subjects 21–30 must remain held out for final evaluation.
+## Generate synthetic calibration recordings
+
+Run:
+
+    python src/generate_calibration_synthetic.py
+
+This generates 20 simulated people across 3 sessions, with 300 seconds per session.
+
+Output: `data/processed/synthetic_calibration/`
+
+## Generate the sample dataset
+
+Run:
+
+    python src/generate_sample.py
+
+This creates 15 recordings (5 people × 3 sessions × 60 seconds).
+
+Output: `sample_data/synthetic_eeg/`
+
+Each `.npz` file contains:
+
+- `eeg`: two-channel EEG array in microvolts.
+- `fs`: sampling frequency.
+- `truth`: simulator ground-truth parameters.
+- `masks`: artifact sample masks.
+
+## Run the simulator directly
+
+    python src/simulator.py
+
+The simulator API is:
+
+    simulate(person_id, session_id, duration_s, fs=250, artifacts=True, seed=0)
+
+It returns the EEG array, ground-truth dictionary and artifact masks.
+
+## Reproduce the main analyses
+
+Run from the project root after preparing the real and synthetic calibration data.
+
+    python src/compare_spectral_features.py
+    python src/compare_coherence.py
+    python src/compare_rms_distribution.py
+    python src/variance_decomposition.py
+    python src/alpha_envelope_autocorrelation.py
+    python src/real_vs_synthetic_baseline.py
+
+Main outputs are saved under `outputs/figures/` and `outputs/tables/`.
+
+## Reproducibility
+
+The simulator uses deterministic seeds derived from person and session identifiers. The sample generator uses seed 42.
+
+## Limitations and evaluation status
+
+The simulator is a controlled generative model, not a complete physiological model of EEG.
+
+Calibration analyses use subjects 01–20. Evaluation on held-out subjects 21–30, including session-1 adaptation and prediction of later sessions, must be reported separately.
+
+Experimental simulator variants are retained for diagnostic comparison. `src/simulator.py` is the reference implementation.
+
+## AI assistance
+
+AI assistance was used for code review, debugging, analysis planning and documentation. The implementation, experimental decisions, execution and interpretation should be reviewed and verified by the project author.
