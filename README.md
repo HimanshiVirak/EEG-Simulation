@@ -99,3 +99,28 @@ Experimental simulator variants are retained for diagnostic comparison. `src/sim
 ## AI assistance
 
 AI assistance was used for code review, debugging, analysis planning and documentation. The implementation, experimental decisions, execution and interpretation should be reviewed and verified by the project author.
+
+
+## Missing-person phenotype simulation
+
+The experiment generates 10 virtual participants, each with three 300-second EEG sessions. Each recording contains two channels (Fp1/Fp2), sampled at 250 Hz, with saved ground-truth parameters and artifact masks.
+
+The simulated phenotype combines:
+- Relatively high alpha peak frequency (10.75 Hz).
+- Low alpha component power (3.5 µV²).
+- A relatively steep 1/f exponent (1.80).
+- Alpha bandwidth of 1.5 Hz.
+
+Individual variation is added around these phenotype parameters. Session changes are sampled from distributions estimated using calibration participants. This is a simulation hypothesis, not an established clinical subtype.
+
+Run the experiment with:
+
+    python src/missing_person_simulation.py
+
+Outputs are written to outputs/missing_person/, including 30 compressed EEG recordings and missing_person_features.csv.
+
+### Assumptions and falsification
+
+The simulation assumes that the selected spectral characteristics can co-occur and that session-to-session changes are reasonably represented by calibration-derived distributions.
+
+An independent recording could challenge this hypothesis if, after matching the acquisition and preprocessing protocol, repeated-session alpha peak, alpha power, 1/f exponent, or alpha coherence consistently falls outside the simulated prediction ranges. This would motivate revising the phenotype parameters or session-variability model.

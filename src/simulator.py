@@ -37,7 +37,10 @@ def simulate(
     duration_s,
     fs=250,
     artifacts=True,
-    seed=0
+    seed=0,
+    person_parameters=None,
+    session_effects=None,
+    background_scale=None
 ):
     """
     Simulate two-channel resting EEG.
@@ -61,25 +64,31 @@ def simulate(
     # ---------------------------------
     # 1. Person-level parameters
     # ---------------------------------
-    person_rng = np.random.default_rng(
-        stable_seed(person_id, "person")
-    )
+    if person_parameters is None:
+        person_rng = np.random.default_rng(
+            stable_seed(person_id, "person")
+        )
 
-    alpha_frequency = np.clip(
-        person_rng.normal(9.75, 0.8), 8.0, 12.5
-    )
+        alpha_frequency = np.clip(
+            person_rng.normal(9.75, 0.8), 8.0, 12.5
+        )
 
-    alpha_power = np.exp(
-        person_rng.normal(np.log(7.2), 0.45)
-    )
+        alpha_power = np.exp(
+            person_rng.normal(np.log(7.2), 0.45)
+        )
 
-    exponent = np.clip(
-        person_rng.normal(1.44, 0.25), 0.7, 2.2
-    )
+        exponent = np.clip(
+            person_rng.normal(1.44, 0.25), 0.7, 2.2
+        )
 
-    alpha_bandwidth = np.clip(
-        person_rng.normal(1.5, 0.4), 0.6, 3.0
-    )
+        alpha_bandwidth = np.clip(
+            person_rng.normal(1.5, 0.4), 0.6, 3.0
+        )
+    else:
+        alpha_frequency = float(person_parameters["alpha_frequency_hz"])
+        alpha_power = float(person_parameters["alpha_power_uv2"])
+        exponent = float(person_parameters["one_over_f_exponent"])
+        alpha_bandwidth = float(person_parameters["alpha_bandwidth_hz"])
 
     # ---------------------------------
     # 2. Session-level variation
@@ -88,10 +97,22 @@ def simulate(
         stable_seed(person_id, session_id, "session")
     )
 
-    session_alpha_shift = session_rng.normal(0, 0.25)
-    session_power_scale = np.exp(
-        session_rng.normal(0, 0.12)
-    )
+    if session_effects is None:
+        session_alpha_shift = session_rng.normal(0, 0.25)
+        log_power_change = session_rng.normal(0, 0.12)
+        exponent_change = 0.0
+    else:
+        session_alpha_shift = float(
+            session_effects["alpha_frequency_change"]
+        )
+        log_power_change = float(
+            session_effects["log_alpha_power_change"]
+        )
+        exponent_change = float(
+            session_effects["exponent_change"]
+        )
+
+    session_power_scale = np.exp(log_power_change)
     session_noise_scale = np.exp(
         session_rng.normal(0, 0.10)
     )
@@ -102,6 +123,9 @@ def simulate(
     )
 
     alpha_power_session = alpha_power * session_power_scale
+    exponent_session = np.clip(
+        exponent + exponent_change, 0.7, 2.2
+    )
 
     # Convert integrated alpha power to approximate
     # sinusoidal amplitude: power = amplitude^2 / 2.
@@ -152,16 +176,20 @@ def simulate(
 
     # Preserve total background variance while controlling correlation
     shared_fraction = 0.80
-    total_background_scale = np.sqrt(18.73**2 + 15.30**2)
+    total_background_scale = (
+        np.sqrt(18.73**2 + 15.30**2)
+        if background_scale is None
+        else float(background_scale)
+    )
 
     shared_background = colored_noise(
-        rng, n, fs, exponent,
+        rng, n, fs, exponent_session,
         scale=total_background_scale * session_noise_scale
     )
 
     independent_backgrounds = [
         colored_noise(
-            rng, n, fs, exponent,
+            rng, n, fs, exponent_session,
             scale=total_background_scale * session_noise_scale
         )
         for _ in range(2)
@@ -244,7 +272,7 @@ def simulate(
         "alpha_power_uv2": alpha_power_session,
         "alpha_component_rms_uv": float(np.sqrt(np.mean(shared_alpha ** 2))),
         "alpha_bandwidth_hz": alpha_bandwidth,
-        "one_over_f_exponent": exponent,
+        "one_over_f_exponent": exponent_session,
         "session_power_scale": session_power_scale,
         "channel_gains": channel_gains,
         "shared_fraction": shared_fraction
